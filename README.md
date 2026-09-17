@@ -322,7 +322,7 @@ This software is Open-source, Đecentralized, an FREE to use, Đonations are acc
 
 ### Support & Issues
 
-- **Bug Reports**: [Create an issue](../../issues) with device info and logs
+- **Bug Reports**: [Create an issue](https://github.com/GreatApe42069/dogechat-android/issues/new/choose) with device info and logs
 - **Feature Requests**: [Start a discussion](https://github.com/orgs/greatape42069/discussions)
 - **Security Issues**: Email security concerns privately
 - **Android Compatibility**: Cross-reference with [original bitchat Android repo](https://github.com/permissionlesstech/bitchat-android)
@@ -334,4 +334,3 @@ For iOS-specific issues, please refer to the [original iOS bitchat repository](h
 
 
 ![image](https://github.com/user-attachments/assets/92ad2d4c-b3b1-4464-b9c0-708038634770)
-
