@@ -378,6 +378,11 @@ class NoiseEncryptionService(private val context: Context) {
      * Handle session establishment (called when Noise handshake completes)
      */
     private fun handleSessionEstablished(peerID: String, remoteStaticKey: ByteArray) {
+        if (!NoisePeerIdentity.matchesClaimedPeerID(peerID, remoteStaticKey)) {
+            Log.w(TAG, "Refusing to bind Noise session: claimed peer ID does not match static key")
+            sessionManager.removeSession(peerID)
+            return
+        }
         // Store fingerprint mapping via centralized manager
         // This is the ONLY place where fingerprints are stored - after successful Noise handshake
         fingerprintManager.storeFingerprintForPeer(peerID, remoteStaticKey)
