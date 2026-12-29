@@ -31,13 +31,13 @@ You can download the latest version of Đogechat for Android from the [GitHub Re
 
 ## License
 
-This project is released into the public domain. See the [LICENSE](LICENSE) file for details.
+This project is released into the public domain. See the [LICENSE](LICENSE.md) file for details.
 
 ## Features
 
 - **✅ Cross-Platform Compatible**: Full protocol compatibility with iOS dogechat
 - **✅ Đecentralized Mesh Network**: Automatic peer discovery and multi-hop message relay over Bluetooth LE
-- **✅ End-to-End Encryption**: X25519 key exchange + ChaCha20-Poly1305 for private messages
+- **✅ End-to-End Encryption**: X25519 key exchange + AES-256-GCM for private messages
 - **✅ Channel-Based Chats**: Topic-based group messaging with optional password protection
 - **✅ Store & Forward**: Messages cached for offline peers and delivered when they reconnect
 - **✅ Privacy First**: No accounts, no phone numbers, no persistent identifiers
@@ -159,7 +159,7 @@ The app requires the following permissions (automatically requested):
 ## Security & Privacy
 
 ### Encryption
-- **Private Messages**: X25519 key exchange + ChaCha20-Poly1305 encryption
+- **Private Messages**: X25519 key exchange + AES-256-GCM encryption
 - **Channel Messages**: Argon2id password derivation + AES-256-GCM
 - **Digital Signatures**: Ed25519 for message authenticity
 - **Forward Secrecy**: New key pairs generated each session
