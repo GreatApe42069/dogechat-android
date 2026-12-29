@@ -28,7 +28,7 @@ from tools.release_gate.release_gate import (
 )
 
 
-APPLICATION_ID = "com.bitchat.droid"
+APPLICATION_ID = "com.dogechat.android"
 
 
 def find_adb() -> str:
