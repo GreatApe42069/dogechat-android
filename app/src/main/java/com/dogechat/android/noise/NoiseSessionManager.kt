@@ -106,6 +106,14 @@ class NoiseSessionManager(
                 Log.d(TAG, "✅ Session ESTABLISHED with $peerID")
                 val remoteStaticKey = session.getRemoteStaticPublicKey()
                 if (remoteStaticKey != null) {
+                    if (!NoisePeerIdentity.matchesClaimedPeerID(peerID, remoteStaticKey)) {
+                        val derivedPeerID = NoisePeerIdentity.derivePeerID(remoteStaticKey)
+                        Log.w(TAG, "Noise session peer ID mismatch: claimed $peerID derived $derivedPeerID")
+                        sessions.remove(peerID)
+                        session.destroy()
+                        onSessionFailed?.invoke(peerID, IllegalStateException("Noise peer ID does not match static key"))
+                        return null
+                    }
                     onSessionEstablished?.invoke(peerID, remoteStaticKey)
                 }
             }

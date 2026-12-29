@@ -52,6 +52,10 @@ class NostrDirectMessageHandler(
         scope.launch(Dispatchers.Default) {
             try {
                 if (dedupe(giftWrap.id)) return@launch
+                if (!giftWrap.isValidSignature()) {
+                    Log.w(TAG, "Rejecting gift wrap ${giftWrap.id.take(8)}... with invalid signature")
+                    return@launch
+                }
 
                 val messageAge = System.currentTimeMillis() / 1000 - giftWrap.createdAt
                 if (messageAge > 173700) return@launch // 48 hours + 15 mins

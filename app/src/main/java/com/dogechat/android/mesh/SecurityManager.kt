@@ -255,13 +255,13 @@ class SecurityManager(private val encryptionService: EncryptionService, private 
             var signingPublicKey: ByteArray? = null
             
             if (MessageType.fromValue(packet.type) == MessageType.ANNOUNCE) {
-                // Special Case: ANNOUNCE packets carry their own signing key
-                try {
-                    val announcement = com.dogechat.android.model.IdentityAnnouncement.decode(packet.payload)
-                    signingPublicKey = announcement?.signingPublicKey
-                } catch (e: Exception) {
-                    Log.w(TAG, "Failed to decode announcement for key extraction: ${e.message}")
+                val announcement = AnnouncementIdentityValidator.verify(packet, peerID) { signature, data, key ->
+                    encryptionService.verifyEd25519Signature(signature, data, key)
+                } ?: run {
+                    Log.w(TAG, "Rejecting malformed, unbound, or invalidly signed ANNOUNCE from $peerID")
+                    return false
                 }
+                signingPublicKey = announcement.signingPublicKey
             } else {
                 // Standard Case: Get key from known peer info
                 val peerInfo = delegate?.getPeerInfo(peerID)

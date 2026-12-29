@@ -667,6 +667,11 @@ class NostrRelayManager private constructor() {
                     relay?.messagesReceived = (relay?.messagesReceived ?: 0) + 1
                     updateRelaysList()
                     
+                    if (!response.event.isValidSignature()) {
+                        Log.w(TAG, "Rejecting event ${response.event.id.take(16)}... with invalid signature from relay=$relayUrl")
+                        return
+                    }
+
                     // CLIENT-SIDE FILTER ENFORCEMENT: Ensure this event matches the subscription's filter
                     activeSubscriptions[response.subscriptionId]?.let { subInfo ->
                         val matches = try { subInfo.filter.matches(response.event) } catch (e: Exception) { true }

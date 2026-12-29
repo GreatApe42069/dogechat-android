@@ -2,7 +2,7 @@
 package com.dogechat.android.mesh
 
 import com.dogechat.android.model.RoutedPacket
-import com.dogechat.android.protocol.BitchatPacket
+import com.dogechat.android.protocol.DogechatPacket
 import com.dogechat.android.protocol.MessageType
 import com.dogechat.android.util.toHexString
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -34,8 +34,8 @@ class PacketRelayManagerTest {
         whenever(delegate.getBroadcastRecipient()).thenReturn(byteArrayOf(0,0,0,0,0,0,0,0))
     }
 
-    private fun createPacket(route: List<ByteArray>?, recipient: String? = null): BitchatPacket {
-        return BitchatPacket(
+    private fun createPacket(route: List<ByteArray>?, recipient: String? = null): DogechatPacket {
+        return DogechatPacket(
             type = MessageType.MESSAGE.value,
             senderID = hexStringToPeerBytes(otherPeerID),
             recipientID = recipient?.let { hexStringToPeerBytes(it) },

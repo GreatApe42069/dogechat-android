@@ -65,6 +65,11 @@ object NostrProtocol {
         Log.v(TAG, "Starting decryption of gift wrap: ${giftWrap.id.take(16)}...")
         
         return try {
+            if (!giftWrap.isValidSignature()) {
+                Log.w(TAG, "Rejecting gift wrap with invalid signature")
+                return null
+            }
+
             // 1. Unwrap the gift wrap
             val seal = unwrapGiftWrap(giftWrap, recipientIdentity.privateKeyHex)
                 ?: run {
@@ -73,6 +78,11 @@ object NostrProtocol {
                 }
             
             Log.v(TAG, "Successfully unwrapped gift wrap from: ${seal.pubkey.take(16)}...")
+
+            if (seal.kind != NostrKind.SEAL || !seal.isValidSignature()) {
+                Log.w(TAG, "Invalid NIP-17 seal signature")
+                return null
+            }
             
             // 2. Open the seal
             val rumor = openSeal(seal, recipientIdentity.privateKeyHex)
@@ -80,6 +90,11 @@ object NostrProtocol {
                     Log.w(TAG, "❌ Failed to open seal")
                     return null
                 }
+
+            if (seal.pubkey != rumor.pubkey) {
+                Log.w(TAG, "NIP-17 seal pubkey does not match rumor pubkey")
+                return null
+            }
             
             Log.v(TAG, "Successfully opened seal")
             

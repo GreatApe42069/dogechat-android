@@ -3,6 +3,7 @@ package com.dogechat.android.mesh
 import android.os.Build
 import com.dogechat.android.crypto.EncryptionService
 import com.dogechat.android.model.IdentityAnnouncement
+import com.dogechat.android.noise.NoisePeerIdentity
 import com.dogechat.android.protocol.DogechatPacket
 import com.dogechat.android.protocol.MessageType
 import org.junit.After
@@ -27,6 +28,8 @@ class SecurityManagerTest {
     private val myPeerID = "1111222233334444"
     private val otherPeerID = "aaaabbbbccccdddd"
     private val unknownPeerID = "9999888877776666"
+    private val announcedPeerID: String
+        get() = NoisePeerIdentity.derivePeerID(otherNoiseKey)!!
 
     private val dummyPayload = "Hello World".toByteArray()
     private val validSignature = ByteArray(64) { 1 }
@@ -153,14 +156,14 @@ class SecurityManagerTest {
         val packet = DogechatPacket(
             type = MessageType.ANNOUNCE.value,
             ttl = 10u,
-            senderID = unknownPeerID,
+            senderID = announcedPeerID,
             payload = payload
         )
         packet.signature = validSignature
 
-        whenever(mockDelegate.getPeerInfo(unknownPeerID)).thenReturn(null)
+        whenever(mockDelegate.getPeerInfo(announcedPeerID)).thenReturn(null)
         
-        val result = securityManager.validatePacket(packet, unknownPeerID)
+        val result = securityManager.validatePacket(packet, announcedPeerID)
         
         assertTrue("ANNOUNCE from unknown peer should be accepted (key extracted from payload)", result)
         // Verify we used the correct key
@@ -180,12 +183,12 @@ class SecurityManagerTest {
         val packet = DogechatPacket(
             type = MessageType.ANNOUNCE.value,
             ttl = 10u,
-            senderID = unknownPeerID,
+            senderID = announcedPeerID,
             payload = payload
         )
         packet.signature = invalidSignature
 
-        val result = securityManager.validatePacket(packet, unknownPeerID)
+        val result = securityManager.validatePacket(packet, announcedPeerID)
         
         assertFalse("ANNOUNCE with invalid signature should be rejected", result)
     }
@@ -203,6 +206,28 @@ class SecurityManagerTest {
         val result = securityManager.validatePacket(packet, unknownPeerID)
         
         assertFalse("ANNOUNCE with malformed payload should be rejected (cannot extract key)", result)
+    }
+
+    @Test
+    fun `validatePacket - rejects ANNOUNCE whose claimed peer ID does not match Noise key`() {
+        val announcement = IdentityAnnouncement(
+            nickname = "New User",
+            noisePublicKey = otherNoiseKey,
+            signingPublicKey = otherSigningKey
+        )
+        val payload = announcement.encode()!!
+
+        val packet = DogechatPacket(
+            type = MessageType.ANNOUNCE.value,
+            ttl = 10u,
+            senderID = unknownPeerID,
+            payload = payload
+        )
+        packet.signature = validSignature
+
+        val result = securityManager.validatePacket(packet, unknownPeerID)
+
+        assertFalse("ANNOUNCE must bind claimed peer ID to the Noise static key", result)
     }
 
     @Test
@@ -252,22 +277,22 @@ class SecurityManagerTest {
         val packet1 = DogechatPacket(
             type = MessageType.ANNOUNCE.value,
             ttl = com.dogechat.android.util.AppConstants.MESSAGE_TTL_HOPS, // 7u
-            senderID = unknownPeerID,
+            senderID = announcedPeerID,
             payload = payload
         )
         packet1.signature = validSignature
         
-        whenever(mockDelegate.getPeerInfo(unknownPeerID)).thenReturn(null)
+        whenever(mockDelegate.getPeerInfo(announcedPeerID)).thenReturn(null)
 
-        assertTrue("First ANNOUNCE should be accepted", securityManager.validatePacket(packet1, unknownPeerID))
+        assertTrue("First ANNOUNCE should be accepted", securityManager.validatePacket(packet1, announcedPeerID))
         
         // 2. Relayed Duplicate (Lower TTL)
         val packet2 = packet1.copy(ttl = (com.dogechat.android.util.AppConstants.MESSAGE_TTL_HOPS - 1u).toUByte())
-        assertFalse("Relayed duplicate ANNOUNCE should be rejected", securityManager.validatePacket(packet2, unknownPeerID))
+        assertFalse("Relayed duplicate ANNOUNCE should be rejected", securityManager.validatePacket(packet2, announcedPeerID))
         
         // 3. Direct Duplicate (Max TTL)
         val packet3 = packet1.copy(ttl = com.dogechat.android.util.AppConstants.MESSAGE_TTL_HOPS)
-        assertTrue("Fresh duplicate ANNOUNCE should be accepted", securityManager.validatePacket(packet3, unknownPeerID))
+        assertTrue("Fresh duplicate ANNOUNCE should be accepted", securityManager.validatePacket(packet3, announcedPeerID))
     }
 
     private fun setupKnownPeer(peerID: String, signingKey: ByteArray) {

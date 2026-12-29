@@ -30,6 +30,7 @@ wear-tooling-preview = "1.0.0"
 # Cryptography
 bouncycastle = "1.85"
 tink-android = "1.23.0"
+scrypt = "1.4.0"
 
 # JSON
 gson = "2.14.0"
@@ -43,6 +44,7 @@ nordic-ble = "2.11.0"
 # WebSocket
 okhttp = "5.4.0"
 tor-android-binary = "0.4.4.6"
+protobuf-javalite = "3.18.0"
 
 
 # Google Play Services
@@ -109,6 +111,7 @@ androidx-wear-tooling-preview = { module = "androidx.wear:wear-tooling-preview",
 # Cryptography
 bouncycastle-bcprov = { module = "org.bouncycastle:bcprov-jdk18on", version.ref = "bouncycastle" }
 google-tink-android = { module = "com.google.crypto.tink:tink-android", version.ref = "tink-android" }
+scrypt = { module = "com.lambdaworks:scrypt", version.ref = "scrypt" }
 
 # JSON
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
@@ -122,6 +125,7 @@ nordic-ble = { module = "no.nordicsemi.android:ble", version.ref = "nordic-ble" 
 # WebSocket
 okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
 tor-android-binary = { module = "org.torproject:tor-android-binary", version.ref = "tor-android-binary" }
+protobuf-javalite = { module = "com.google.protobuf:protobuf-javalite", version.ref = "protobuf-javalite" }
 
 # Tor (embed) intentionally not pinned yet; add once repo is chosen
 
