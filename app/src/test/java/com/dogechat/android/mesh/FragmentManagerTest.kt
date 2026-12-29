@@ -5,6 +5,7 @@ import com.dogechat.android.protocol.MessageType
 import com.dogechat.android.model.FragmentPayload
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -178,6 +179,69 @@ class FragmentManagerTest {
         assertEquals("Type should match", originalPacket.type, reassembledPacket!!.type)
         assertEquals("Payload size should match", originalPacket.payload.size, reassembledPacket.payload.size)
         assertTrue("Payload content should match", originalPacket.payload.contentEquals(reassembledPacket.payload))
+    }
+
+    @Test
+    fun `inconsistent metadata is rejected without dropping the in-flight assembly`() {
+        val originalPayload = ByteArray(1500)
+        Random().nextBytes(originalPayload)
+        val originalPacket = DogechatPacket(
+            version = 1u,
+            type = MessageType.FILE_TRANSFER.value,
+            senderID = hexStringToByteArray(senderID),
+            recipientID = hexStringToByteArray(recipientID),
+            timestamp = System.currentTimeMillis().toULong(),
+            payload = originalPayload,
+            ttl = 7u
+        )
+        val fragments = fragmentManager.createFragments(originalPacket)
+        assertTrue(fragments.size > 1)
+
+        assertEquals(null, fragmentManager.handleFragment(fragments[0]))
+
+        val firstPayload = FragmentPayload.decode(fragments[0].payload)!!
+        val conflicting = fragments[0].copy(
+            payload = firstPayload.copy(total = firstPayload.total + 1).encode()
+        )
+        assertEquals(null, fragmentManager.handleFragment(conflicting))
+
+        var reassembled: DogechatPacket? = null
+        for (fragment in fragments) {
+            fragmentManager.handleFragment(fragment)?.let { reassembled = it }
+        }
+        assertNotNull("Legitimate assembly should still complete after a conflicting inject", reassembled)
+        assertTrue(originalPacket.payload.contentEquals(reassembled!!.payload))
+    }
+
+    @Test
+    fun `duplicate index with different bytes is rejected`() {
+        val originalPayload = ByteArray(1500)
+        Random().nextBytes(originalPayload)
+        val originalPacket = DogechatPacket(
+            version = 1u,
+            type = MessageType.FILE_TRANSFER.value,
+            senderID = hexStringToByteArray(senderID),
+            recipientID = hexStringToByteArray(recipientID),
+            timestamp = System.currentTimeMillis().toULong(),
+            payload = originalPayload,
+            ttl = 7u
+        )
+        val fragments = fragmentManager.createFragments(originalPacket)
+        assertTrue(fragments.size > 1)
+
+        assertEquals(null, fragmentManager.handleFragment(fragments[0]))
+
+        val firstPayload = FragmentPayload.decode(fragments[0].payload)!!
+        val mutatedData = firstPayload.data.copyOf().also { it[0] = (it[0].toInt() xor 0xFF).toByte() }
+        val injected = fragments[0].copy(payload = firstPayload.copy(data = mutatedData).encode())
+        assertEquals(null, fragmentManager.handleFragment(injected))
+
+        var reassembled: DogechatPacket? = null
+        for (fragment in fragments) {
+            fragmentManager.handleFragment(fragment)?.let { reassembled = it }
+        }
+        assertNotNull(reassembled)
+        assertTrue(originalPacket.payload.contentEquals(reassembled!!.payload))
     }
 
     private fun hexStringToByteArray(hexString: String): ByteArray {

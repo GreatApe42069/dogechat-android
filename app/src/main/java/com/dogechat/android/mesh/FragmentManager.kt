@@ -81,7 +81,7 @@ class FragmentManager {
         // Packet = Header + Sender + Recipient + Route + FragmentHeader + Payload + PaddingBuffer
         val hasRoute = packet.route != null
         val version = if (hasRoute) 2 else 1
-        val headerSize = if (version == 2) 15 else 13
+        val headerSize = if (version == 2) 16 else 14
         val senderSize = 8
         val recipientSize = if (packet.recipientID != null) 8 else 0
         // Route: 1 byte count + 8 bytes per hop
@@ -181,6 +181,35 @@ class FragmentManager {
                     fragmentPayload.total, 
                     System.currentTimeMillis()
                 )
+            } else {
+                val metadata = fragmentMetadata[fragmentIDString]
+                if (metadata != null &&
+                    (metadata.second != fragmentPayload.total || metadata.first != fragmentPayload.originalType)
+                ) {
+                    // Reject the fragment, keep the stream. Fragment packets
+                    // are unauthenticated and both halves of the key are
+                    // attacker-choosable, so discarding the set here let one
+                    // crafted packet destroy a legitimate in-flight
+                    // reassembly. Nothing from a conflicting header is ever
+                    // stored, so keeping the set stays inside the same
+                    // memory bound; a stream that genuinely stalls is reaped
+                    // by the timeout sweep.
+                    Log.w(TAG, "Rejecting fragment for $fragmentIDString: inconsistent metadata")
+                    return null
+                }
+            }
+
+            val heldEntry = incomingFragments[fragmentIDString]?.get(fragmentPayload.index)
+            if (heldEntry != null && !heldEntry.contentEquals(fragmentPayload.data)) {
+                // Duplicate delivery is normal in a mesh, but one index of a
+                // stream must always carry the same bytes. Overwriting
+                // last-wins let a crafted duplicate replace bytes already
+                // received from the real sender. This protects indices
+                // already held; an index still empty when the injected
+                // fragment arrives is filled by whichever copy wins the
+                // race, and nothing here can tell them apart.
+                Log.w(TAG, "Rejecting fragment for $fragmentIDString: index ${fragmentPayload.index} already holds different bytes")
+                return null
             }
             
             // iOS: incomingFragments[fragmentID]?[index] = Data(fragmentData)
