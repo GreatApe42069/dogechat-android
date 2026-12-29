@@ -3,10 +3,8 @@ plugins {
     alias(libs.plugins.kotlin.parcelize)
     alias(libs.plugins.kotlin.compose)
 
-    // Hilt via KAPT (stable) + keep KSP for other processors if needed
-    id("org.jetbrains.kotlin.kapt") version "2.0.0"
-    id("com.google.devtools.ksp") version "2.0.0-1.0.24"
-    id("com.google.dagger.hilt.android") version "2.51.1"
+    id("com.google.devtools.ksp") version "2.3.11"
+    id("com.google.dagger.hilt.android") version "2.60.1"
 }
 
 val bitcoinjVersion = "0.16.1" // must match libdohj's bitcoinj target
@@ -142,10 +140,9 @@ dependencies {
     implementation("androidx.media3:media3-ui:1.3.1")
 
     // ---- Hilt + Navigation ----
-    implementation("com.google.dagger:hilt-android:2.51.1")
-    // Use KAPT for Hilt to avoid KSP NonExistentClass issues
-    kapt("com.google.dagger:hilt-compiler:2.51.1")
-    implementation("androidx.hilt:hilt-navigation-compose:1.2.0")
+    implementation("com.google.dagger:hilt-android:2.60.1")
+    ksp("com.google.dagger:hilt-android-compiler:2.60.1")
+    implementation("androidx.hilt:hilt-navigation-compose:1.4.0")
 
     // ---- Permissions (Accompanist) ----
     implementation(libs.accompanist.permissions)
@@ -228,7 +225,3 @@ dependencies {
     // coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.0.4")
 }
 
-// KAPT configuration for Hilt
-kapt {
-    correctErrorTypes = true
-}
